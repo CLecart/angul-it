@@ -1,0 +1,7 @@
+/node_modules
+/package-lock.json
+/yarn.lock
+/bun.lock
+/frontend/angul-it/node_modules
+.DS_Store
+/dist
