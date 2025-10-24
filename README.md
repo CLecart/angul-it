@@ -16,21 +16,17 @@ How it works (contract):
 - Outputs: navigation through challenges and final results persisted in localStorage.
 - Error modes: if localStorage is unavailable the service will treat session as empty.
 
-Run locally:
+Run locally (frontend):
 
-This scaffold expects an Angular CLI environment. To run locally:
-
-1. Install dependencies
+The frontend app lives in `frontend/angul-it`. To run it:
 
 ```bash
+cd frontend/angul-it
 npm install
-```
-
-2. Run dev server
-
-```bash
 npx ng serve --open
 ```
+
+Note: the repository root no longer contains the runnable Angular workspace; only `frontend/angul-it` is the proper Angular project.
 
 Notes & next steps:
 
