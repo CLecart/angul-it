@@ -182,6 +182,43 @@ body {
   justify-content: center;
   font-weight: 500;
 }
+.progress {
+  height: 8px;
+  width: 100%;
+}
+.progress-track {
+  background: rgba(2, 6, 23, 0.06);
+  border-radius: 999px;
+  height: 8px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-primary));
+  width: 0%;
+  transition: width var(--duration-medium) var(--ease);
+}
+.score {
+  font-weight: 700;
+  color: var(--color-primary-600);
+}
+.celebrate {
+  animation: celebrate-pop 620ms ease-out;
+}
+@keyframes celebrate-pop {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  }
+  40% {
+    transform: scale(1.03);
+    box-shadow: 0 10px 40px rgba(37, 99, 235, 0.12);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  }
+}
 .controls {
   margin-top: 12px;
   display: flex;

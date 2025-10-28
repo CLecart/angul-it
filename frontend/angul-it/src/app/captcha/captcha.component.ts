@@ -17,8 +17,22 @@ type Stage = {
   selector: 'app-captcha',
   imports: [CommonModule, ReactiveFormsModule],
   template: `
-    <div class="card">
-      <h3>Challenge {{ currentStageIndex + 1 }} / {{ stages.length }}</h3>
+    <div class="card" [class.celebrate]="celebrate">
+      <div class="controls" style="justify-content:space-between;align-items:center">
+        <div class="score">Score: {{ score }}</div>
+        <div style="flex:1;margin:0 12px">
+          <div class="progress" aria-hidden="true">
+            <div class="progress-track">
+              <div
+                class="progress-fill"
+                [style.width.%]="(currentStageIndex / stages.length) * 100"
+              ></div>
+            </div>
+          </div>
+        </div>
+        <div class="hint">{{ currentStageIndex + 1 }} / {{ stages.length }}</div>
+      </div>
+      <h3>Challenge</h3>
       <p class="prompt">{{ stage?.prompt }}</p>
 
       <form [formGroup]="form" (ngSubmit)="submit()">
@@ -26,13 +40,11 @@ type Stage = {
           <div class="grid">
             <div
               *ngFor="let img of stage?.images; let i = index"
-              class="card"
+              class="tile card"
               [class.selected]="selected.has(i)"
               (click)="toggle(i)"
             >
-              <div style="height:48px;display:flex;align-items:center;justify-content:center">
-                {{ img }}
-              </div>
+              <div class="tile-content">{{ img }}</div>
             </div>
           </div>
           <div class="controls">
@@ -99,6 +111,8 @@ export class CaptchaComponent implements OnInit {
   currentStageIndex = 0;
   stage?: Stage;
   selected = new Set<number>();
+  score = 0;
+  celebrate = false;
   form: FormGroup;
 
   constructor(
@@ -151,19 +165,40 @@ export class CaptchaComponent implements OnInit {
 
   generateStages(): Stage[] {
     /**
-     * Generate a simple sequence of challenge stages. This is currently a
-     * deterministic set used for demo purposes; production code should
-     * randomize or source challenges from a trusted backend.
+     * Generate a randomized, small set of challenges for a lightweight
+     * gamified experience. We keep the tasks simple and deterministic in
+     * complexity (small integers, common emojis for images) to keep the UX
+     * accessible while still varying each run.
      */
+    const randInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    // Image pool uses emoji placeholders for now — lightweight and visually
+    // friendly without adding asset files.
+    const imagePool = ['🐱', '🐶', '🚗', '🌳', '🍎', '✈️', '🏀', '🚲', '🐦'];
+
+    // Build an images stage: pick 6 random tiles and choose 1-3 correct ones.
+    const tiles: string[] = [];
+    for (let i = 0; i < 6; i++) tiles.push(imagePool[randInt(0, imagePool.length - 1)]);
+    const correctCount = randInt(1, 3);
+    const solutionIndices: number[] = [];
+    while (solutionIndices.length < correctCount) {
+      const idx = randInt(0, tiles.length - 1);
+      if (!solutionIndices.includes(idx)) solutionIndices.push(idx);
+    }
+
+    // Math stage: simple addition of small integers for easy mental math.
+    const a = randInt(1, 9);
+    const b = randInt(1, 9);
+
     return [
       {
         id: 1,
         type: 'images',
-        prompt: 'Select all tiles with a cat',
-        images: ['cat', 'dog', 'cat', 'car', 'cat', 'tree'],
-        solution: [0, 2, 4],
+        prompt: `Select all tiles matching the target pattern`,
+        images: tiles,
+        solution: solutionIndices,
       },
-      { id: 2, prompt: 'What is 7 + 6?', solution: [13] as any, type: 'math' },
+      { id: 2, prompt: `What is ${a} + ${b}?`, solution: [a + b] as any, type: 'math' },
       {
         id: 3,
         prompt: 'Type the word "human" to continue',
@@ -203,6 +238,14 @@ export class CaptchaComponent implements OnInit {
       textAnswer: this.form.value.textAnswer,
       mathAnswer: this.form.value.mathAnswer,
     });
+
+    // Gamified scoring: award a point for a correct answer and show a short
+    // celebration animation.
+    if (correct) {
+      this.score += 1;
+      this.celebrate = true;
+      setTimeout(() => (this.celebrate = false), 600);
+    }
 
     if (this.currentStageIndex + 1 >= this.stages.length) {
       this.state.complete();
