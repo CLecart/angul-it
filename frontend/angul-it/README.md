@@ -6,54 +6,75 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 
 To start a local development server, run:
 
-```bash
-ng serve
-```
+# Angul-It (Frontend)
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+This folder contains the Angular frontend application for the Angul-It multi-stage CAPTCHA demo.
 
-## Code scaffolding
+Summary
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+- Framework: Angular 20.x
+- Node: Tested with Node 20.19.0 / npm 10.x
+- Purpose: Small SPA demonstrating a multi-stage captcha with client-side state persistence and a modern, themeable UI.
 
-```bash
-ng generate component component-name
-```
+Quick start (local development)
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+1. Install dependencies (reproducible):
 
 ```bash
-ng generate --help
+cd frontend/angul-it
+npm ci
 ```
 
-## Building
-
-To build the project run:
+2. Start the dev server (opens on http://localhost:4200):
 
 ```bash
-ng build
+npx ng serve --open
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+3. Build for production:
 
 ```bash
-ng test
+npx ng build --configuration=production
 ```
 
-## Running end-to-end tests
+Testing
 
-For end-to-end (e2e) testing, run:
+- Run unit tests once (headless):
 
 ```bash
-ng e2e
+npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Notes on structure
 
-## Additional Resources
+- `src/app/` — application source (components, services, routing)
+- `src/assets/` — images and static assets
+- `src/styles.css` — global styles and design tokens (use CSS variables)
+- `src/app/state.service.ts` — client-side session persistence (localStorage)
+- `src/app/theme.service.ts` — light/dark theme toggling persisted to localStorage
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Design & conventions
+
+- The project centralizes visual tokens in `:root` CSS variables for easy theming.
+- Components use semantic CSS utility classes (no inline styles).
+- Comments and documentation follow professional TSDoc/JSDoc conventions in TypeScript and structured block comments in CSS.
+
+Integration with a Java backend
+
+If you want to serve the built frontend from a Java (Spring Boot) application, copy the production `dist/angul-it-frontend` contents into your Spring Boot `src/main/resources/static` directory or configure your build pipeline to copy artifacts there. A minimal example (Spring Boot):
+
+```java
+// in application.properties
+spring.web.resources.static-locations=classpath:/static/
+```
+
+And copy files to `src/main/resources/static/` during CI.
+
+Contributing
+
+- Follow the existing token names when adding styles.
+- Add new UI assets to `src/assets/` and reference them from components.
+
+License & acknowledgements
+
+This scaffold was created for development and demo purposes.

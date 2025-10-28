@@ -1,42 +1,221 @@
-/* Basic responsive styling */
+/*
+ * Design tokens and global styles
+ *
+ * Purpose:
+ *   Centralize tokens for color palette, spacing, radii, shadows and motion so
+ *   the visual system can be tuned from one place. Use semantic variable
+ *   names (e.g. --color-primary) and reference them across components.
+ *
+ * Accessibility:
+ *   Maintain adequate contrast when changing tokens. Use dark theme overrides
+ *   below rather than embedding raw color values in component styles.
+ */
 :root {
-  --primary: #1976d2;
+  /* Color palette / design tokens */
+  --color-primary: #2563eb; /* blue-600 */
+  --color-primary-600: #1e40af;
+  --color-accent: #06b6d4; /* cyan-500 */
+  --color-bg: #f7f9fc;
+  --color-surface: #ffffff;
+  --color-text: #0f1724;
+  --color-muted: #6b7280;
+  --color-success: #16a34a;
+  --color-danger: #dc2626;
+
+  /* Spacing / sizing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+
+  /* Radius & elevation */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-sm: 0 1px 4px rgba(2, 6, 23, 0.06);
+  --shadow-md: 0 8px 24px rgba(2, 6, 23, 0.12);
+
+  /* Motion */
+  --duration-fast: 160ms;
+  --duration-medium: 280ms;
+  --ease: cubic-bezier(0.2, 0.9, 0.2, 1);
 }
+
+/* Dark theme overrides: apply with `document.documentElement.setAttribute('data-theme','dark')` */
+:root[data-theme='dark'],
+html[data-theme='dark'] {
+  --color-bg: #0b1220;
+  --color-surface: #071122;
+  --color-text: #e6eef6;
+  --color-muted: #9aa4b2;
+  --color-primary: #60a5fa;
+  --color-primary-600: #3b82f6;
+  --color-accent: #34d399;
+  --shadow-sm: 0 4px 12px rgba(2, 6, 23, 0.6);
+  --shadow-md: 0 16px 48px rgba(2, 6, 23, 0.6);
+}
+
+/* Global base styles */
 body {
   font-family: Inter, Roboto, sans-serif;
   margin: 0;
   padding: 0;
-  background: #f7f9fc;
-  color: #222;
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 .container {
   max-width: 960px;
-  margin: 32px auto;
-  padding: 16px;
+  margin: calc(var(--space-lg) * 1.3) auto;
+  padding: var(--space-md);
 }
+
+/* Topbar component styles */
+.topbar {
+  width: 100%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.4));
+  border-bottom: 1px solid rgba(2, 6, 23, 0.04);
+}
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  font-weight: 700;
+  font-size: 1rem;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.theme-toggle.ghost {
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text);
+  padding: 6px;
+  border-radius: 8px;
+}
+.theme-toggle.ghost:hover {
+  background: rgba(2, 6, 23, 0.04);
+}
+
+/* Layout primitives */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
   gap: 8px;
 }
 .card {
-  background: #fff;
-  padding: 12px;
-  border-radius: 8px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  background: var(--color-surface);
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
   text-align: center;
 }
+
+/* Interactive controls */
 .btn {
-  background: var(--primary);
+  background: linear-gradient(180deg, var(--color-primary), var(--color-primary-600));
   color: #fff;
-  padding: 8px 12px;
-  border-radius: 6px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
   border: none;
   cursor: pointer;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.12);
+  transition:
+    transform var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease),
+    filter var(--duration-fast) var(--ease);
 }
 .btn.secondary {
-  background: #6c757d;
+  background: linear-gradient(180deg, #9ca3af, #6b7280);
+  box-shadow: 0 4px 10px rgba(16, 24, 40, 0.06);
 }
 .selected {
-  outline: 3px solid rgba(25, 118, 210, 0.25);
+  outline: 3px solid rgba(37, 99, 235, 0.16);
+  transform: translateY(-2px);
+  transition:
+    transform var(--duration-medium) var(--ease),
+    outline-color var(--duration-fast) var(--ease);
+}
+
+/* Interaction states */
+.btn:hover {
+  transform: translateY(-2px) scale(1.01);
+  filter: saturate(1.05) brightness(1.02);
+}
+.btn:active {
+  transform: translateY(0);
+}
+.btn:focus {
+  outline: 3px solid rgba(37, 99, 235, 0.18);
+}
+
+/* Component utilities */
+.prompt {
+  font-weight: 600;
+  color: var(--Color-text);
+  margin: 8px 0 12px;
+}
+.tile {
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  border-radius: var(--radius-md);
+  transition:
+    box-shadow var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+.tile:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-4px);
+}
+.tile-content {
+  width: 100%;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 500;
+}
+.controls {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Accessibility-oriented visual feedback */
+@keyframes pulse-outline {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.12);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.02);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+  }
+}
+.selected {
+  animation: pulse-outline 1.2s ease-in-out;
+}
+
+/* Responsive breakpoints */
+@media (max-width: 600px) {
+  .container {
+    margin: 16px;
+    padding: 12px;
+  }
+  .controls {
+    justify-content: stretch;
+    flex-direction: column;
+  }
+  .btn {
+    width: 100%;
+  }
 }
