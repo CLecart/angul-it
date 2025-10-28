@@ -1,5 +1,5 @@
-import { Injectable } from "@angular/core";
-import { BehaviorSubject } from "rxjs";
+import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 
 export type ChallengeResult = {
   stageId: number;
@@ -14,11 +14,17 @@ export type SessionState = {
   currentIndex: number;
   results: ChallengeResult[];
   completed?: boolean;
+  /**
+   * finalized indicates the session run reached the end (user answered all
+   * stages). completed=true only when all stages passed. finalized is used
+   * to gate access to the results view.
+   */
+  finalized?: boolean;
 };
 
-const STORAGE_KEY = "angulit_session_v1";
+const STORAGE_KEY = 'angulit_session_v1';
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class CaptchaStateService {
   private state$ = new BehaviorSubject<SessionState | null>(this.load());
 
@@ -63,6 +69,19 @@ export class CaptchaStateService {
     const cur = this.getSession();
     if (!cur) return;
     cur.results[cur.currentIndex] = r;
+    this.save(cur);
+  }
+
+  /**
+   * Finalize the session: mark it finalized and set completed only when
+   * `allPassed` is true. This replaces direct calls to `complete()` from
+   * components so the semantics are explicit (all-or-nothing).
+   */
+  finalize(allPassed: boolean) {
+    const cur = this.getSession();
+    if (!cur) return;
+    cur.finalized = true;
+    cur.completed = allPassed === true;
     this.save(cur);
   }
 
