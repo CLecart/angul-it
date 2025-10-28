@@ -82,6 +82,27 @@ select {
   /* Ensure form controls show the text caret; inputs use default text cursor by default, but make explicit to satisfy requirement */
   cursor: text;
 }
+
+/* Force default cursor on common interactive UI elements so the pointer/hand
+   is not shown except inside form controls. We avoid using !important and
+   rely on author stylesheet specificity to override user-agent defaults. */
+:where(button, a, [role='button'], .btn, .tile) {
+  cursor: default;
+}
+
+/* Utility-based approach: do NOT use !important. Add `.no-cursor` to the
+   app root (body) to keep the arrow cursor everywhere except inputs. Use
+   `.show-pointer` on elements that must show the pointer/hand. This is
+   explicit, testable, and follows best practices compared to a global
+   !important override. */
+.no-cursor *:not(input):not(textarea):not(select) {
+  cursor: default;
+}
+
+/* Helper to explicitly show pointer on a specific element */
+.show-pointer {
+  cursor: pointer;
+}
 .container {
   max-width: 960px;
   margin: calc(var(--space-lg) * 1.3) auto;
