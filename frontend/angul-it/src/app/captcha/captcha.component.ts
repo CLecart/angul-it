@@ -7,8 +7,18 @@ import { CaptchaStateService, ChallengeResult } from '../state.service';
 type Stage = {
   id: number;
   prompt: string;
-  images?: string[];
-  solution?: number[]; // indices of images that must be selected
+  images?: Array<{ emoji: string; label: string }>;
+  /**
+   * Indices of images that must be selected for image stages.
+   * Stored as an array of tile indices (0-based).
+   */
+  solution?: number[];
+  /**
+   * For text stages a single expected answer or an array of accepted
+   * answers (case-insensitive). When present the text input is validated
+   * against this value instead of the hard-coded "human".
+   */
+  expectedText?: string | string[];
   type: 'images' | 'text' | 'math';
 };
 
@@ -43,8 +53,15 @@ type Stage = {
               class="tile card"
               [class.selected]="selected.has(i)"
               (click)="toggle(i)"
+              [attr.aria-pressed]="selected.has(i)"
+              role="button"
+              tabindex="0"
+              (keydown.enter)="toggle(i)"
             >
-              <div class="tile-content">{{ img }}</div>
+              <div class="tile-content">
+                <span class="emoji" role="img" [attr.aria-label]="img.label">{{ img.emoji }}</span>
+                <span class="visually-hidden">{{ img.label }}</span>
+              </div>
             </div>
           </div>
           <div class="controls">
@@ -133,6 +150,9 @@ export class CaptchaComponent implements OnInit {
      * Load an existing session from the state service if present and restore
      * the in-memory view, otherwise generate a fresh set of stages and persist
      * an initial session state.
+     *
+     * This method restores the UI position (current index) and any saved
+     * selections so users can resume an interrupted run.
      */
     const existing = this.state.getSession();
     if (existing) {
@@ -156,6 +176,8 @@ export class CaptchaComponent implements OnInit {
     const res = s.results || [];
     /**
      * Restore any saved selection for the current stage (if present).
+     *
+     * @param s Persisted session object loaded from CaptchaStateService
      */
     const saved = res[this.currentStageIndex] as ChallengeResult | undefined;
     if (saved && saved.selectedIndices) {
@@ -172,36 +194,68 @@ export class CaptchaComponent implements OnInit {
      */
     const randInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
-    // Image pool uses emoji placeholders for now — lightweight and visually
-    // friendly without adding asset files.
-    const imagePool = ['🐱', '🐶', '🚗', '🌳', '🍎', '✈️', '🏀', '🚲', '🐦'];
+    /**
+     * Image pool uses emoji placeholders for now — lightweight and visually
+     * friendly without adding asset files. Provide a human-readable label
+     * for each emoji so prompts include a word (e.g. "cat") as requested.
+     */
+    const imagePool = [
+      { emoji: '🐱', label: 'cat' },
+      { emoji: '🐶', label: 'dog' },
+      { emoji: '🚗', label: 'car' },
+      { emoji: '🌳', label: 'tree' },
+      { emoji: '🍎', label: 'apple' },
+      { emoji: '✈️', label: 'plane' },
+      { emoji: '🏀', label: 'ball' },
+      { emoji: '🚲', label: 'bike' },
+      { emoji: '🐦', label: 'bird' },
+    ];
 
-    // Build an images stage: pick 6 random tiles and choose 1-3 correct ones.
-    const tiles: string[] = [];
-    for (let i = 0; i < 6; i++) tiles.push(imagePool[randInt(0, imagePool.length - 1)]);
-    const correctCount = randInt(1, 3);
-    const solutionIndices: number[] = [];
-    while (solutionIndices.length < correctCount) {
-      const idx = randInt(0, tiles.length - 1);
-      if (!solutionIndices.includes(idx)) solutionIndices.push(idx);
+    /**
+     * Build an images stage: pick 6 random tiles as objects containing the
+     * emoji and a human-readable label. Ensure at least one tile matches
+     * the chosen target so the challenge is always solvable.
+     *
+     * @returns Array of Stage definitions forming a complete captcha run.
+     */
+    const tiles: Array<{ emoji: string; label: string }> = [];
+    for (let i = 0; i < 6; i++) {
+      const pick = imagePool[randInt(0, imagePool.length - 1)];
+      tiles.push({ emoji: pick.emoji, label: pick.label });
     }
 
-    // Math stage: simple addition of small integers for easy mental math.
+    const presentLabels = Array.from(new Set(tiles.map((t) => t.label)));
+    const targetLabel = presentLabels[randInt(0, presentLabels.length - 1)];
+
+    /** Compute solution indices as all positions matching the target label. */
+    const solutionIndices = tiles
+      .map((t, i) => (t.label === targetLabel ? i : -1))
+      .filter((i) => i >= 0);
+
+    /** Math stage: simple addition of small integers for easy mental math. */
     const a = randInt(1, 9);
     const b = randInt(1, 9);
+
+    /**
+     * Prepare a small pool of acceptable words for the text stage.
+     * This allows varying the word and accepting synonyms (case-insensitive).
+     */
+    const textPool = ['human', 'person', 'visitor', 'user', 'guest'];
+    const chosenText = textPool[randInt(0, textPool.length - 1)];
 
     return [
       {
         id: 1,
         type: 'images',
-        prompt: `Select all tiles matching the target pattern`,
+        prompt: `Select all tiles with "${targetLabel}"`,
         images: tiles,
         solution: solutionIndices,
       },
       { id: 2, prompt: `What is ${a} + ${b}?`, solution: [a + b] as any, type: 'math' },
       {
         id: 3,
-        prompt: 'Type the word "human" to continue',
+        prompt: `Type the word "${chosenText}" to continue`,
+        expectedText: chosenText,
         solution: [],
         type: 'text',
       },
@@ -209,6 +263,10 @@ export class CaptchaComponent implements OnInit {
   }
 
   toggle(i: number) {
+    /**
+     * Toggle selection state for a tile index.
+     * @param i Tile index to toggle
+     */
     if (this.selected.has(i)) this.selected.delete(i);
     else this.selected.add(i);
     this.form.markAsPristine();
@@ -216,8 +274,10 @@ export class CaptchaComponent implements OnInit {
 
   canProceed() {
     /**
-     * Determine whether the user may proceed from the current stage.
+     * Determine whether the current stage permits proceeding.
      * For image-selection stages, at least one tile must be selected.
+     *
+     * @returns true if user can proceed from the current stage
      */
     if (this.stage?.type === 'images') {
       return this.selected.size > 0;
@@ -229,6 +289,10 @@ export class CaptchaComponent implements OnInit {
     /**
      * Submit the current stage, evaluate correctness, persist the result,
      * and advance to the next stage or finish the session.
+     *
+     * At the final stage this method computes an "all-or-nothing" verdict
+     * and calls the state's finalize method so the result page shows a
+     * clear pass/fail outcome.
      */
     const correct = this.evaluateStage(this.stage!, this.selected, this.form.value);
     this.state.pushResult({
@@ -239,8 +303,10 @@ export class CaptchaComponent implements OnInit {
       mathAnswer: this.form.value.mathAnswer,
     });
 
-    // Gamified scoring: award a point for a correct answer and show a short
-    // celebration animation.
+    /**
+     * Gamified scoring: award a point for a correct answer and show a short
+     * celebration animation.
+     */
     if (correct) {
       this.score += 1;
       this.celebrate = true;
@@ -248,7 +314,21 @@ export class CaptchaComponent implements OnInit {
     }
 
     if (this.currentStageIndex + 1 >= this.stages.length) {
-      this.state.complete();
+      /**
+       * We're at the last stage: finalize the session using all-or-nothing
+       * semantics. Retrieve the session, compute whether all stages were
+       * passed (including the result just pushed), then finalize.
+       */
+      const sess = this.state.getSession();
+      /** Ensure we have the most recent results; if not, treat as failed. */
+      const results = sess?.results || [];
+      const allPassed =
+        results.length === this.stages.length && results.every((r) => !!r && r.passed === true);
+      this.state.finalize(allPassed);
+      /**
+       * Navigate to results page (the ResultComponent will display a clear
+       * pass/fail verdict based on `session.completed`).
+       */
       this.router.navigate(['/result']);
     } else {
       this.currentStageIndex++;
@@ -260,6 +340,21 @@ export class CaptchaComponent implements OnInit {
   }
 
   evaluateStage(stage: Stage, selected: Set<number>, value: any) {
+    /**
+     * Evaluate whether the provided answer is correct for the given stage.
+     *
+     * - Image stages compare the exact set of selected indices with the
+     *   expected solution indices (order-insensitive, size must match).
+     * - Math stages parse the provided value as an integer and compare to the
+     *   expected numeric result.
+     * - Text stages compare the trimmed, lower-cased answer against a single
+     *   expected value or a list of accepted synonyms.
+     *
+     * @param stage The Stage definition to evaluate
+     * @param selected Set of selected tile indices for image stages
+     * @param value Form values (mathAnswer/textAnswer)
+     * @returns true when the answer is correct
+     */
     if (stage.type === 'images') {
       const want = new Set(stage.solution || []);
       if (want.size !== selected.size) return false;
@@ -275,12 +370,20 @@ export class CaptchaComponent implements OnInit {
     }
     if (stage.type === 'text') {
       const txt = (value.textAnswer || '').trim().toLowerCase();
-      return txt === 'human';
+      if (!stage.expectedText) return false;
+      const expected = stage.expectedText;
+      if (Array.isArray(expected)) {
+        return expected.map((e) => String(e).toLowerCase()).includes(txt);
+      }
+      return txt === String(expected).toLowerCase();
     }
     return false;
   }
 
   prev() {
+    /**
+     * Navigate to the previous stage if possible and persist the index.
+     */
     if (this.currentStageIndex > 0) {
       this.currentStageIndex--;
       this.stage = this.stages[this.currentStageIndex];

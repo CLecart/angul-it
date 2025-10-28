@@ -19,9 +19,11 @@ import { AppRoutingModule } from './app-routing.module';
     CaptchaComponent,
     ResultComponent,
   ],
-  /*
-   * Root bootstrap is handled via `bootstrapApplication` in `main.ts`.
-   * This module remains to provide imports/providers for `importProvidersFrom(AppModule)`.
+  /**
+   * 
+   * * Root bootstrap is handled via `bootstrapApplication` in `main.ts`.
+   * * This module remains to provide imports/providers for `importProvidersFrom(AppModule)`.
+   * 
    */
 })
 export class AppModule {}
