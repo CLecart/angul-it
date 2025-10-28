@@ -9,27 +9,27 @@ import { CaptchaStateService } from '../state.service';
   selector: 'app-result',
   template: `
     <div class="card">
-      <h2>Résultats</h2>
+      <h2>Results</h2>
       <div *ngIf="session">
         <div
           class="result-verdict"
           [class.success]="session.completed"
           [class.fail]="!session.completed"
         >
-          <h3 *ngIf="session.completed">Succès — Captcha validé</h3>
-          <h3 *ngIf="!session.completed">Échec — Captcha non validé</h3>
+          <h3 *ngIf="session.completed">Success — Captcha validated</h3>
+          <h3 *ngIf="!session.completed">Failure — Captcha not validated</h3>
         </div>
 
-        <p>Stages réussis: {{ passedCount }} / {{ totalStages }}</p>
+        <p>Stages passed: {{ passedCount }} / {{ totalStages }}</p>
 
         <div *ngFor="let r of session.results; let i = index">
           <div class="card" [class.passed]="r?.passed" [class.failed]="!r?.passed">
-            Stage {{ i + 1 }} - {{ r?.passed ? 'Valide' : 'Invalide' }}
+            Stage {{ i + 1 }} - {{ r?.passed ? 'Passed' : 'Failed' }}
           </div>
         </div>
 
         <div class="controls">
-          <button class="btn" (click)="restart()">Nouvelle tentative</button>
+          <button class="btn" (click)="restart()">Try again</button>
         </div>
       </div>
     </div>
