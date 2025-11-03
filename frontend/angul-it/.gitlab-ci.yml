@@ -1,0 +1,46 @@
+# Minimal CI pipeline for the frontend subproject
+# - runs stylelint to enforce no-!important rule
+# - runs npm audit and fails on any vulnerabilities
+# - runs a production build and stores the dist as artifacts
+
+stages:
+  - validate
+  - build
+
+variables:
+  NODE_ENV: 'development'
+  NPM_CONFIG_PRODUCTION: 'false'
+
+# Keep node_modules cached between jobs when runner supports it
+cache:
+  paths:
+    - node_modules/
+
+lint-styles:
+  stage: validate
+  image: node:18
+  script:
+    - cd frontend/angul-it
+    - npm ci
+    - npm run lint:styles
+
+audit:
+  stage: validate
+  image: node:18
+  script:
+    - cd frontend/angul-it
+    - npm ci
+    # Run npm audit and parse JSON; fail job if any vulnerabilities are present
+    - npm audit --json | node -e "const s=require('fs').readFileSync(0,'utf8'); if(!s){console.log('No audit output.'); process.exit(0);} const r=JSON.parse(s); const total=(r.metadata && r.metadata.vulnerabilities && r.metadata.vulnerabilities.total) || 0; if(total>0){ console.error('Vulnerabilities found:', JSON.stringify(r.metadata.vulnerabilities)); process.exit(1);} console.log('No vulnerabilities');"
+
+build:
+  stage: build
+  image: node:18
+  script:
+    - cd frontend/angul-it
+    - npm ci
+    - npm run build --silent
+  artifacts:
+    paths:
+      - frontend/angul-it/dist/
+    expire_in: 1 week
