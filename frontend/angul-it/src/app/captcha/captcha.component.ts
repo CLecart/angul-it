@@ -50,6 +50,11 @@ type Stage = {
       <!-- Live region for screen readers: announces stage prompts and important state changes -->
       <div aria-live="polite" class="visually-hidden" role="status">{{ liveMessage }}</div>
 
+      <!-- Global timer visible for every stage; resets on stage change -->
+      <div class="timer" aria-live="polite" style="margin-bottom:12px">
+        <strong>Time left: </strong><span>{{ timeLeft }}s</span>
+      </div>
+
       <form [formGroup]="form" (ngSubmit)="submit()">
         <ng-container *ngIf="stage?.type === 'images'">
           <div class="grid">
@@ -187,6 +192,8 @@ export class CaptchaComponent implements OnInit {
   private timerId: any = null;
   timeLeft = 0;
   timedOut = false;
+
+  private readonly DEFAULT_DURATION = 15;
   stages: Stage[] = [];
   currentStageIndex = 0;
   stage?: Stage;
@@ -363,6 +370,7 @@ export class CaptchaComponent implements OnInit {
      *
      * @returns true if user can proceed from the current stage
      */
+    if (this.timedOut) return false;
     if (this.stage?.type === 'images') {
       return this.selected.size > 0;
     }
@@ -484,19 +492,18 @@ export class CaptchaComponent implements OnInit {
     this.timedOut = false;
     this.timeLeft = 0;
     if (!this.stage) return;
-    if (this.stage.type === 'timed' && this.stage.duration) {
-      this.timeLeft = this.stage.duration;
-      this.timerId = setInterval(() => {
-        this.timeLeft -= 1;
-        if (this.timeLeft <= 0) {
-          this.timedOut = true;
-          clearInterval(this.timerId);
-          this.timerId = null;
-          // announce timeout
-          this.liveMessage = 'Time expired for this challenge.';
-        }
-      }, 1000);
-    }
+    const duration = this.stage.duration ?? this.DEFAULT_DURATION;
+    this.timeLeft = duration;
+    this.timerId = setInterval(() => {
+      this.timeLeft -= 1;
+      if (this.timeLeft <= 0) {
+        this.timedOut = true;
+        clearInterval(this.timerId);
+        this.timerId = null;
+        // announce timeout
+        this.liveMessage = 'Time expired for this challenge.';
+      }
+    }, 1000);
   }
 
   ngOnDestroy() {
