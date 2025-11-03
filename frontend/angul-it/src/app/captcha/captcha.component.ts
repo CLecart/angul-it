@@ -47,6 +47,14 @@ type Stage = {
       <h3>Challenge</h3>
       <p class="prompt">{{ stage?.prompt }}</p>
 
+      <!-- Live region for screen readers: announces stage prompts and important state changes -->
+      <div aria-live="polite" class="visually-hidden" role="status">{{ liveMessage }}</div>
+
+      <!-- Global timer visible for every stage; resets on stage change -->
+      <div class="timer" aria-live="polite" style="margin-bottom:12px">
+        <strong>Time left: </strong><span>{{ timeLeft }}s</span>
+      </div>
+
       <form [formGroup]="form" (ngSubmit)="submit()">
         <ng-container *ngIf="stage?.type === 'images'">
           <div class="grid">
@@ -80,9 +88,17 @@ type Stage = {
         </ng-container>
 
         <ng-container *ngIf="stage?.type === 'text'">
-          <input formControlName="textAnswer" placeholder="Type answer" />
+          <div class="input-row">
+            <div class="input-column">
+              <input
+                class="centered-input"
+                formControlName="textAnswer"
+                placeholder="Type answer"
+              />
+            </div>
+          </div>
           <div *ngIf="form.controls['textAnswer'].invalid && form.controls['textAnswer'].touched">
-            Answer required.
+            <div *ngIf="form.controls['textAnswer'].hasError('required')">Answer required.</div>
           </div>
           <div style="margin-top:12px">
             <button class="btn" type="submit" [disabled]="form.controls['textAnswer'].invalid">
@@ -99,12 +115,61 @@ type Stage = {
           </div>
         </ng-container>
 
+        <ng-container *ngIf="stage?.type === 'timed'">
+          <div class="input-row">
+            <div class="input-column">
+              <input
+                class="centered-input"
+                formControlName="mathAnswer"
+                placeholder="Enter number"
+                [disabled]="timedOut"
+              />
+              <div
+                *ngIf="form.controls['mathAnswer'].invalid && form.controls['mathAnswer'].touched"
+              >
+                <div *ngIf="form.controls['mathAnswer'].hasError('pattern')">
+                  Please enter a valid integer.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <button
+              class="btn"
+              type="submit"
+              [disabled]="form.controls['mathAnswer'].invalid || timedOut"
+            >
+              Next
+            </button>
+            <button
+              class="btn secondary"
+              type="button"
+              (click)="prev()"
+              *ngIf="currentStageIndex > 0"
+            >
+              Back
+            </button>
+          </div>
+          <div *ngIf="timedOut" style="margin-top:8px;color:var(--color-danger)">
+            Time expired for this challenge.
+          </div>
+        </ng-container>
+
         <ng-container *ngIf="stage?.type === 'math'">
-          <input formControlName="mathAnswer" placeholder="Enter number" />
-          <div *ngIf="form.controls['mathAnswer'].invalid && form.controls['mathAnswer'].touched">
-            <div *ngIf="form.controls['mathAnswer'].hasError('required')">Answer required.</div>
-            <div *ngIf="form.controls['mathAnswer'].hasError('pattern')">
-              Please enter a valid integer.
+          <div class="input-row">
+            <div class="input-column">
+              <input
+                class="centered-input"
+                formControlName="mathAnswer"
+                placeholder="Enter number"
+              />
+              <div
+                *ngIf="form.controls['mathAnswer'].invalid && form.controls['mathAnswer'].touched"
+              >
+                <div *ngIf="form.controls['mathAnswer'].hasError('pattern')">
+                  Please enter a valid integer.
+                </div>
+              </div>
             </div>
           </div>
           <div style="margin-top:12px">
@@ -129,6 +194,8 @@ export class CaptchaComponent implements OnInit {
   private timerId: any = null;
   timeLeft = 0;
   timedOut = false;
+
+  private readonly DEFAULT_DURATION = 15;
   stages: Stage[] = [];
   currentStageIndex = 0;
   stage?: Stage;
@@ -136,6 +203,7 @@ export class CaptchaComponent implements OnInit {
   score = 0;
   celebrate = false;
   form: FormGroup;
+  liveMessage = '';
 
   constructor(
     private fb: FormBuilder,
@@ -173,6 +241,10 @@ export class CaptchaComponent implements OnInit {
       });
     }
     this.stage = this.stages[this.currentStageIndex];
+    /**
+     * announce initial stage and set focus
+     */
+    this.announceStage();
     this.startTimerForStage();
   }
 
@@ -189,6 +261,7 @@ export class CaptchaComponent implements OnInit {
     if (saved && saved.selectedIndices) {
       this.selected = new Set(saved.selectedIndices);
     }
+    this.announceStage();
     this.startTimerForStage();
   }
 
@@ -239,9 +312,14 @@ export class CaptchaComponent implements OnInit {
       .map((t, i) => (t.label === targetLabel ? i : -1))
       .filter((i) => i >= 0);
 
-    /** Math stage: simple addition of small integers for easy mental math. */
-    const a = randInt(1, 9);
-    const b = randInt(1, 9);
+    /**
+     * Math stages: generate two independent small additions so timed and
+     * untimed math challenges are not identical.
+     */
+    const a1 = randInt(1, 9);
+    const b1 = randInt(1, 9);
+    const a2 = randInt(1, 9);
+    const b2 = randInt(1, 9);
 
     /**
      * Prepare a small pool of acceptable words for the text stage.
@@ -258,16 +336,23 @@ export class CaptchaComponent implements OnInit {
         images: tiles,
         solution: solutionIndices,
       },
-      // timed math challenge: answer within 6 seconds
+      /**
+       * timed math challenge: answer within a configurable number of seconds
+       */
       {
         id: 2,
-        prompt: `What is ${a} + ${b}? (answer within 6s)`,
-        solution: [a + b] as any,
+        /**
+         * Use '=' instead of '?' per UX request
+         */
+        prompt: `What is ${a1} + ${b1} =`,
+        solution: [a1 + b1] as any,
         type: 'timed',
-        duration: 6,
+        duration: 15,
       },
-      // math stage
-      { id: 3, prompt: `What is ${a} + ${b}?`, solution: [a + b] as any, type: 'math' },
+      /**
+       * untimed math stage (different operands)
+       */
+      { id: 3, prompt: `What is ${a2} + ${b2} =`, solution: [a2 + b2] as any, type: 'math' },
       {
         id: 4,
         prompt: `Type the word "${chosenText}" to continue`,
@@ -295,6 +380,7 @@ export class CaptchaComponent implements OnInit {
      *
      * @returns true if user can proceed from the current stage
      */
+    if (this.timedOut) return false;
     if (this.stage?.type === 'images') {
       return this.selected.size > 0;
     }
@@ -352,6 +438,10 @@ export class CaptchaComponent implements OnInit {
       this.selected = new Set();
       this.form.reset();
       this.state.updateIndex(this.currentStageIndex);
+      /**
+       * announce and focus the new stage
+       */
+      this.announceStage();
       this.startTimerForStage();
     }
   }
@@ -406,7 +496,9 @@ export class CaptchaComponent implements OnInit {
   }
 
   startTimerForStage() {
-    // clear previous timer
+    /**
+     * clear previous timer
+     */
     if (this.timerId) {
       clearInterval(this.timerId);
       this.timerId = null;
@@ -414,17 +506,20 @@ export class CaptchaComponent implements OnInit {
     this.timedOut = false;
     this.timeLeft = 0;
     if (!this.stage) return;
-    if (this.stage.type === 'timed' && this.stage.duration) {
-      this.timeLeft = this.stage.duration;
-      this.timerId = setInterval(() => {
-        this.timeLeft -= 1;
-        if (this.timeLeft <= 0) {
-          this.timedOut = true;
-          clearInterval(this.timerId);
-          this.timerId = null;
-        }
-      }, 1000);
-    }
+    const duration = this.stage.duration ?? this.DEFAULT_DURATION;
+    this.timeLeft = duration;
+    this.timerId = setInterval(() => {
+      this.timeLeft -= 1;
+      if (this.timeLeft <= 0) {
+        this.timedOut = true;
+        clearInterval(this.timerId);
+        this.timerId = null;
+        /**
+         * announce timeout
+         */
+        this.liveMessage = 'Time expired for this challenge.';
+      }
+    }, 1000);
   }
 
   ngOnDestroy() {
@@ -438,7 +533,44 @@ export class CaptchaComponent implements OnInit {
     if (this.currentStageIndex > 0) {
       this.currentStageIndex--;
       this.stage = this.stages[this.currentStageIndex];
+      this.announceStage();
       this.state.updateIndex(this.currentStageIndex);
+      /**
+       * ensure timer is started/reset when navigating back to a timed stage
+       */
+      this.startTimerForStage();
     }
+  }
+
+  /** Update the aria-live message and move focus to the primary interactive element */
+  private announceStage() {
+    if (!this.stage) return;
+    /**
+     * announce prompt and type
+     */
+    this.liveMessage = `Stage ${this.currentStageIndex + 1} of ${this.stages.length}: ${this.stage.prompt}`;
+    /**
+     * small timeout to allow DOM update
+     */
+    setTimeout(() => {
+      try {
+        const host = document.querySelector('app-captcha');
+        if (!host) return;
+        /**
+         * try to focus the first input, otherwise the first tile button
+         */
+        const input = host.querySelector('input');
+        if (input && (input as HTMLElement).focus) {
+          (input as HTMLElement).focus();
+          return;
+        }
+        const tile = host.querySelector('.tile[role="button"]');
+        if (tile && (tile as HTMLElement).focus) (tile as HTMLElement).focus();
+      } catch (e) {
+        /**
+         * ignore focus errors
+         */
+      }
+    }, 50);
   }
 }

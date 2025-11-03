@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          cd frontend/angul-it
+          npm ci
+
+      - name: Stylelint
+        run: |
+          cd frontend/angul-it
+          npm run lint:styles
+
+      - name: npm audit (fail on vulnerabilities)
+        run: |
+          cd frontend/angul-it
+          mkdir -p reports
+          npm audit --json > reports/audit-report-latest.json || true
+          node -e "const fs=require('fs'); const s=fs.readFileSync('reports/audit-report-latest.json','utf8'); if(!s){console.log('no audit output'); process.exit(0);} const j=JSON.parse(s); const v=(j.metadata && j.metadata.vulnerabilities) || {}; const total=Object.values(v).reduce((a,b)=>a+b,0); if(total>0){ console.error('Vulnerabilities found', JSON.stringify(v)); process.exit(1);} console.log('No vulnerabilities')"
+
+      - name: Run unit tests
+        run: |
+          cd frontend/angul-it
+          npm test -- --watch=false
+
+      - name: Build
+        run: |
+          cd frontend/angul-it
+          npm run build --silent
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: angul-it-dist
+          path: frontend/angul-it/dist/
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report-latest
+          path: frontend/angul-it/reports/audit-report-latest.json

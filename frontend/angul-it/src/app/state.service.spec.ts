@@ -7,7 +7,9 @@ describe('CaptchaStateService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({});
     service = TestBed.inject(CaptchaStateService);
-    // Start from a clean state
+    /**
+     * Start from a clean state
+     */
     service.reset();
   });
 
@@ -26,7 +28,9 @@ describe('CaptchaStateService', () => {
     expect(s).toBeTruthy();
     expect(s!.finalized).toBeTrue();
     expect(s!.completed).toBeTrue();
-    // reset and finalize false
+    /**
+     * reset and finalize false
+     */
     service.saveSession({ stages: [1, 2], currentIndex: 0, results: [] } as any);
     service.finalize(false);
     const s2 = service.getSession();
