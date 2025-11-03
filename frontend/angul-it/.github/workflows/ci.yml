@@ -32,8 +32,9 @@ jobs:
       - name: npm audit (fail on vulnerabilities)
         run: |
           cd frontend/angul-it
-          npm audit --json > audit.json || true
-          node -e "const fs=require('fs'); const s=fs.readFileSync('audit.json','utf8'); if(!s){console.log('no audit output'); process.exit(0);} const j=JSON.parse(s); const total=(j.metadata && j.metadata.vulnerabilities && j.metadata.vulnerabilities.total) || 0; if(total>0){ console.error('Vulnerabilities found', JSON.stringify(j.metadata.vulnerabilities)); process.exit(1);} console.log('No vulnerabilities')"
+          mkdir -p reports
+          npm audit --json > reports/audit-report-latest.json || true
+          node -e "const fs=require('fs'); const s=fs.readFileSync('reports/audit-report-latest.json','utf8'); if(!s){console.log('no audit output'); process.exit(0);} const j=JSON.parse(s); const v=(j.metadata && j.metadata.vulnerabilities) || {}; const total=Object.values(v).reduce((a,b)=>a+b,0); if(total>0){ console.error('Vulnerabilities found', JSON.stringify(v)); process.exit(1);} console.log('No vulnerabilities')"
 
       - name: Run unit tests
         run: |
@@ -48,5 +49,11 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: dist
+          name: angul-it-dist
           path: frontend/angul-it/dist/
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report-latest
+          path: frontend/angul-it/reports/audit-report-latest.json
