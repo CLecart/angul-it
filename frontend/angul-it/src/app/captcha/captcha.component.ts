@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -19,7 +19,9 @@ type Stage = {
    * against this value instead of the hard-coded "human".
    */
   expectedText?: string | string[];
-  type: 'images' | 'text' | 'math';
+  type: 'images' | 'text' | 'math' | 'timed';
+  /** duration in seconds for timed challenges */
+  duration?: number;
 };
 
 @Component({
@@ -124,6 +126,9 @@ type Stage = {
   `,
 })
 export class CaptchaComponent implements OnInit {
+  private timerId: any = null;
+  timeLeft = 0;
+  timedOut = false;
   stages: Stage[] = [];
   currentStageIndex = 0;
   stage?: Stage;
@@ -168,6 +173,7 @@ export class CaptchaComponent implements OnInit {
       });
     }
     this.stage = this.stages[this.currentStageIndex];
+    this.startTimerForStage();
   }
 
   restoreFromState(s: any) {
@@ -183,6 +189,7 @@ export class CaptchaComponent implements OnInit {
     if (saved && saved.selectedIndices) {
       this.selected = new Set(saved.selectedIndices);
     }
+    this.startTimerForStage();
   }
 
   generateStages(): Stage[] {
@@ -251,9 +258,18 @@ export class CaptchaComponent implements OnInit {
         images: tiles,
         solution: solutionIndices,
       },
-      { id: 2, prompt: `What is ${a} + ${b}?`, solution: [a + b] as any, type: 'math' },
+      // timed math challenge: answer within 6 seconds
       {
-        id: 3,
+        id: 2,
+        prompt: `What is ${a} + ${b}? (answer within 6s)`,
+        solution: [a + b] as any,
+        type: 'timed',
+        duration: 6,
+      },
+      // math stage
+      { id: 3, prompt: `What is ${a} + ${b}?`, solution: [a + b] as any, type: 'math' },
+      {
+        id: 4,
         prompt: `Type the word "${chosenText}" to continue`,
         expectedText: chosenText,
         solution: [],
@@ -336,6 +352,7 @@ export class CaptchaComponent implements OnInit {
       this.selected = new Set();
       this.form.reset();
       this.state.updateIndex(this.currentStageIndex);
+      this.startTimerForStage();
     }
   }
 
@@ -377,7 +394,41 @@ export class CaptchaComponent implements OnInit {
       }
       return txt === String(expected).toLowerCase();
     }
+    if (stage.type === 'timed') {
+      if (this.timedOut) return false;
+      const raw = value.mathAnswer;
+      const parsed = parseInt(String(raw || '').trim(), 10);
+      const expected = stage.solution ? Number((stage.solution as any)[0]) : NaN;
+      if (Number.isNaN(parsed) || Number.isNaN(expected)) return false;
+      return parsed === expected;
+    }
     return false;
+  }
+
+  startTimerForStage() {
+    // clear previous timer
+    if (this.timerId) {
+      clearInterval(this.timerId);
+      this.timerId = null;
+    }
+    this.timedOut = false;
+    this.timeLeft = 0;
+    if (!this.stage) return;
+    if (this.stage.type === 'timed' && this.stage.duration) {
+      this.timeLeft = this.stage.duration;
+      this.timerId = setInterval(() => {
+        this.timeLeft -= 1;
+        if (this.timeLeft <= 0) {
+          this.timedOut = true;
+          clearInterval(this.timerId);
+          this.timerId = null;
+        }
+      }, 1000);
+    }
+  }
+
+  ngOnDestroy() {
+    if (this.timerId) clearInterval(this.timerId);
   }
 
   prev() {
