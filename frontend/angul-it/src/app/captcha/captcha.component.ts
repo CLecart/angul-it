@@ -110,6 +110,7 @@ type Stage = {
             </div>
             <div style="flex:1;min-width:160px">
               <input
+                class="centered-input"
                 formControlName="mathAnswer"
                 placeholder="Enter number"
                 [disabled]="timedOut"
@@ -147,7 +148,7 @@ type Stage = {
         </ng-container>
 
         <ng-container *ngIf="stage?.type === 'math'">
-          <input formControlName="mathAnswer" placeholder="Enter number" />
+          <input class="centered-input" formControlName="mathAnswer" placeholder="Enter number" />
           <div *ngIf="form.controls['mathAnswer'].invalid && form.controls['mathAnswer'].touched">
             <div *ngIf="form.controls['mathAnswer'].hasError('required')">Answer required.</div>
             <div *ngIf="form.controls['mathAnswer'].hasError('pattern')">
@@ -501,6 +502,8 @@ export class CaptchaComponent implements OnInit {
       this.stage = this.stages[this.currentStageIndex];
       this.announceStage();
       this.state.updateIndex(this.currentStageIndex);
+      // ensure timer is started/reset when navigating back to a timed stage
+      this.startTimerForStage();
     }
   }
 
