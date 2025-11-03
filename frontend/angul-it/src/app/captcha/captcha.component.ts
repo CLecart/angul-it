@@ -290,9 +290,14 @@ export class CaptchaComponent implements OnInit {
       .map((t, i) => (t.label === targetLabel ? i : -1))
       .filter((i) => i >= 0);
 
-    /** Math stage: simple addition of small integers for easy mental math. */
-    const a = randInt(1, 9);
-    const b = randInt(1, 9);
+    /**
+     * Math stages: generate two independent small additions so timed and
+     * untimed math challenges are not identical.
+     */
+    const a1 = randInt(1, 9);
+    const b1 = randInt(1, 9);
+    const a2 = randInt(1, 9);
+    const b2 = randInt(1, 9);
 
     /**
      * Prepare a small pool of acceptable words for the text stage.
@@ -312,14 +317,14 @@ export class CaptchaComponent implements OnInit {
       // timed math challenge: answer within a configurable number of seconds
       {
         id: 2,
-        // Use '=' instead of '?' and remove parenthetical note per UX request
-        prompt: `What is ${a} + ${b} =`,
-        solution: [a + b] as any,
+        // Use '=' instead of '?' per UX request
+        prompt: `What is ${a1} + ${b1} =`,
+        solution: [a1 + b1] as any,
         type: 'timed',
-        duration: 12,
+        duration: 15,
       },
-      // math stage
-      { id: 3, prompt: `What is ${a} + ${b}?`, solution: [a + b] as any, type: 'math' },
+      // untimed math stage (different operands)
+      { id: 3, prompt: `What is ${a2} + ${b2} =`, solution: [a2 + b2] as any, type: 'math' },
       {
         id: 4,
         prompt: `Type the word "${chosenText}" to continue`,
