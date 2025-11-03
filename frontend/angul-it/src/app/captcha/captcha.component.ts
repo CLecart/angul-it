@@ -118,7 +118,6 @@ type Stage = {
               <div
                 *ngIf="form.controls['mathAnswer'].invalid && form.controls['mathAnswer'].touched"
               >
-                <div *ngIf="form.controls['mathAnswer'].hasError('required')">Answer required.</div>
                 <div *ngIf="form.controls['mathAnswer'].hasError('pattern')">
                   Please enter a valid integer.
                 </div>
@@ -148,11 +147,22 @@ type Stage = {
         </ng-container>
 
         <ng-container *ngIf="stage?.type === 'math'">
-          <input class="centered-input" formControlName="mathAnswer" placeholder="Enter number" />
-          <div *ngIf="form.controls['mathAnswer'].invalid && form.controls['mathAnswer'].touched">
-            <div *ngIf="form.controls['mathAnswer'].hasError('required')">Answer required.</div>
-            <div *ngIf="form.controls['mathAnswer'].hasError('pattern')">
-              Please enter a valid integer.
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <!-- placeholder to align with timed stage time-left column -->
+            <div style="width:220px;visibility:hidden">&nbsp;</div>
+            <div style="flex:1;min-width:160px">
+              <input
+                class="centered-input"
+                formControlName="mathAnswer"
+                placeholder="Enter number"
+              />
+              <div
+                *ngIf="form.controls['mathAnswer'].invalid && form.controls['mathAnswer'].touched"
+              >
+                <div *ngIf="form.controls['mathAnswer'].hasError('pattern')">
+                  Please enter a valid integer.
+                </div>
+              </div>
             </div>
           </div>
           <div style="margin-top:12px">
