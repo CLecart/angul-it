@@ -102,6 +102,50 @@ type Stage = {
           </div>
         </ng-container>
 
+        <ng-container *ngIf="stage?.type === 'timed'">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <div>
+              <strong>Time left: </strong>
+              <span aria-live="polite">{{ timeLeft }}s</span>
+            </div>
+            <div style="flex:1;min-width:160px">
+              <input
+                formControlName="mathAnswer"
+                placeholder="Enter number"
+                [disabled]="timedOut"
+              />
+              <div
+                *ngIf="form.controls['mathAnswer'].invalid && form.controls['mathAnswer'].touched"
+              >
+                <div *ngIf="form.controls['mathAnswer'].hasError('required')">Answer required.</div>
+                <div *ngIf="form.controls['mathAnswer'].hasError('pattern')">
+                  Please enter a valid integer.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <button
+              class="btn"
+              type="submit"
+              [disabled]="form.controls['mathAnswer'].invalid || timedOut"
+            >
+              Next
+            </button>
+            <button
+              class="btn secondary"
+              type="button"
+              (click)="prev()"
+              *ngIf="currentStageIndex > 0"
+            >
+              Back
+            </button>
+          </div>
+          <div *ngIf="timedOut" style="margin-top:8px;color:var(--color-danger)">
+            Time expired for this challenge.
+          </div>
+        </ng-container>
+
         <ng-container *ngIf="stage?.type === 'math'">
           <input formControlName="mathAnswer" placeholder="Enter number" />
           <div *ngIf="form.controls['mathAnswer'].invalid && form.controls['mathAnswer'].touched">
@@ -265,13 +309,14 @@ export class CaptchaComponent implements OnInit {
         images: tiles,
         solution: solutionIndices,
       },
-      // timed math challenge: answer within 6 seconds
+      // timed math challenge: answer within a configurable number of seconds
       {
         id: 2,
-        prompt: `What is ${a} + ${b}? (answer within 6s)`,
+        // Use '=' instead of '?' and remove parenthetical note per UX request
+        prompt: `What is ${a} + ${b} =`,
         solution: [a + b] as any,
         type: 'timed',
-        duration: 6,
+        duration: 12,
       },
       // math stage
       { id: 3, prompt: `What is ${a} + ${b}?`, solution: [a + b] as any, type: 'math' },
