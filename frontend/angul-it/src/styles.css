@@ -86,14 +86,44 @@ select {
 
 /* Centered input used for math/timed stages to ensure consistent layout */
 .centered-input {
-  display: block;
-  margin: 8px auto 0;
+  display: inline-block; /* inline-block works better for centering inside flex/grid */
+  margin: 8px 0 0;
+  /* allow the input to size to its content but cap width for readability */
   max-width: 260px;
-  width: 100%;
+  width: auto;
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid rgba(2, 6, 23, 0.08);
   box-sizing: border-box;
+}
+
+/* Column wrapper used by math/timed stages to center their input field */
+.input-column {
+  flex: 1 1 0;
+  min-width: 160px;
+  display: flex;
+  justify-content: center; /* center the input within the column */
+  align-items: center;
+}
+
+/* Row wrapper for inputs: fixed left column (for symmetry) and flexible input column.
+   We avoid extra placeholder elements by using grid. On small screens it collapses
+   to a single column so inputs remain centered and stacked. */
+.input-row {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 600px) {
+  .input-row {
+    flex-direction: column;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+  }
 }
 
 /* Force default cursor on common interactive UI elements so the pointer/hand

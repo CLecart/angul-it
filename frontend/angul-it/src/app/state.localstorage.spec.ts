@@ -8,7 +8,9 @@ describe('CaptchaStateService localStorage persistence', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({});
     service = TestBed.inject(CaptchaStateService);
-    // clear localStorage mock
+    /**
+     * clear localStorage mock
+     */
     localStorage.removeItem(KEY);
     service.reset();
   });

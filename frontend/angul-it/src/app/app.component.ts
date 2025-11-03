@@ -32,7 +32,9 @@ import { trigger, transition, style, animate } from '@angular/animations';
   `,
   animations: [
     trigger('routeAnimation', [
-      // use state-based transitions instead of synthetic :enter/:leave
+      /**
+       * use state-based transitions instead of synthetic :enter/:leave
+       */
       transition('void => *', [
         style({ opacity: 0, transform: 'translateY(6px)' }),
         animate('220ms ease-out', style({ opacity: 1, transform: 'translateY(0)' })),
@@ -46,7 +48,9 @@ import { trigger, transition, style, animate } from '@angular/animations';
 export class AppComponent {
   constructor(private theme: ThemeService) {}
 
-  // disable animations when the user prefers reduced motion
+  /**
+   * disable animations when the user prefers reduced motion
+   */
   animationsDisabled =
     typeof window !== 'undefined' &&
     window.matchMedia &&
