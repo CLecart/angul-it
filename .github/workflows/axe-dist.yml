@@ -1,0 +1,38 @@
+name: Axe Dist Accessibility Scan
+
+on:
+  push:
+    branches: [main, master, "feature/**"]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  axe-dist:
+    runs-on: ubuntu-latest
+    name: Build and run axe dist
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies (frontend)
+        working-directory: frontend/angul-it
+        run: |
+          npm ci
+
+      - name: Build frontend
+        working-directory: frontend/angul-it
+        run: |
+          npm run build --silent
+
+      - name: Run axe dist scan
+        working-directory: frontend/angul-it
+        env:
+          CI: true
+        run: |
+          chmod +x ./scripts/run-axe-dist.sh
+          ./scripts/run-axe-dist.sh

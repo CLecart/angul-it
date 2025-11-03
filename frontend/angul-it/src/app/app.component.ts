@@ -2,7 +2,6 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ThemeService } from './theme.service';
-import { trigger, transition, style, animate } from '@angular/animations';
 
 @Component({
   standalone: true,
@@ -24,25 +23,29 @@ import { trigger, transition, style, animate } from '@angular/animations';
         </div>
       </div>
     </header>
-    <main class="container" [@.disabled]="animationsDisabled">
-      <div [@routeAnimation]>
+    <main class="container">
+      <div class="route-inner">
         <router-outlet #o="outlet"></router-outlet>
       </div>
     </main>
   `,
-  animations: [
-    trigger('routeAnimation', [
-      /**
-       * use state-based transitions instead of synthetic :enter/:leave
-       */
-      transition('void => *', [
-        style({ opacity: 0, transform: 'translateY(6px)' }),
-        animate('220ms ease-out', style({ opacity: 1, transform: 'translateY(0)' })),
-      ]),
-      transition('* => void', [
-        animate('180ms ease-in', style({ opacity: 0, transform: 'translateY(-6px)' })),
-      ]),
-    ]),
+  styles: [
+    `
+      .route-inner > * {
+        animation: angulit-fade-in 220ms ease-out both;
+      }
+
+      @keyframes angulit-fade-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    `,
   ],
 })
 export class AppComponent {
