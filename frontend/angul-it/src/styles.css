@@ -264,7 +264,10 @@ select {
   height: 1px;
   width: 1px;
   overflow: hidden;
-  clip: rect(1px, 1px, 1px, 1px);
+
+  /* `clip` is deprecated; use clip-path instead. Use inset(50%) to hide visually while
+    keeping content available to assistive technologies. */
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
   padding: 0;
