@@ -47,6 +47,9 @@ type Stage = {
       <h3>Challenge</h3>
       <p class="prompt">{{ stage?.prompt }}</p>
 
+      <!-- Live region for screen readers: announces stage prompts and important state changes -->
+      <div aria-live="polite" class="visually-hidden" role="status">{{ liveMessage }}</div>
+
       <form [formGroup]="form" (ngSubmit)="submit()">
         <ng-container *ngIf="stage?.type === 'images'">
           <div class="grid">
@@ -136,6 +139,7 @@ export class CaptchaComponent implements OnInit {
   score = 0;
   celebrate = false;
   form: FormGroup;
+  liveMessage = '';
 
   constructor(
     private fb: FormBuilder,
@@ -173,6 +177,8 @@ export class CaptchaComponent implements OnInit {
       });
     }
     this.stage = this.stages[this.currentStageIndex];
+    // announce initial stage and set focus
+    this.announceStage();
     this.startTimerForStage();
   }
 
@@ -189,6 +195,7 @@ export class CaptchaComponent implements OnInit {
     if (saved && saved.selectedIndices) {
       this.selected = new Set(saved.selectedIndices);
     }
+    this.announceStage();
     this.startTimerForStage();
   }
 
@@ -352,6 +359,8 @@ export class CaptchaComponent implements OnInit {
       this.selected = new Set();
       this.form.reset();
       this.state.updateIndex(this.currentStageIndex);
+      // announce and focus the new stage
+      this.announceStage();
       this.startTimerForStage();
     }
   }
@@ -422,6 +431,8 @@ export class CaptchaComponent implements OnInit {
           this.timedOut = true;
           clearInterval(this.timerId);
           this.timerId = null;
+          // announce timeout
+          this.liveMessage = 'Time expired for this challenge.';
         }
       }, 1000);
     }
@@ -438,7 +449,32 @@ export class CaptchaComponent implements OnInit {
     if (this.currentStageIndex > 0) {
       this.currentStageIndex--;
       this.stage = this.stages[this.currentStageIndex];
+      this.announceStage();
       this.state.updateIndex(this.currentStageIndex);
     }
+  }
+
+  /** Update the aria-live message and move focus to the primary interactive element */
+  private announceStage() {
+    if (!this.stage) return;
+    // announce prompt and type
+    this.liveMessage = `Stage ${this.currentStageIndex + 1} of ${this.stages.length}: ${this.stage.prompt}`;
+    // small timeout to allow DOM update
+    setTimeout(() => {
+      try {
+        const host = document.querySelector('app-captcha');
+        if (!host) return;
+        // try to focus the first input, otherwise the first tile button
+        const input = host.querySelector('input');
+        if (input && (input as HTMLElement).focus) {
+          (input as HTMLElement).focus();
+          return;
+        }
+        const tile = host.querySelector('.tile[role="button"]');
+        if (tile && (tile as HTMLElement).focus) (tile as HTMLElement).focus();
+      } catch (e) {
+        // ignore focus errors
+      }
+    }, 50);
   }
 }

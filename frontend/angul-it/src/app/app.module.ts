@@ -20,10 +20,10 @@ import { AppRoutingModule } from './app-routing.module';
     ResultComponent,
   ],
   /**
-   * 
+   *
    * * Root bootstrap is handled via `bootstrapApplication` in `main.ts`.
    * * This module remains to provide imports/providers for `importProvidersFrom(AppModule)`.
-   * 
+   *
    */
 })
 export class AppModule {}
