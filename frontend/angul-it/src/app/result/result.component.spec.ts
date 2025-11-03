@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { RouterTestingModule } from '@angular/router/testing';
 import { ResultComponent } from './result.component';
 import { CaptchaStateService } from '../state.service';
 
@@ -8,16 +7,17 @@ describe('ResultComponent', () => {
   let fixture: ComponentFixture<ResultComponent>;
   let component: ResultComponent;
   let state: CaptchaStateService;
-  let router: Router;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [RouterTestingModule, ResultComponent],
-      providers: [CaptchaStateService],
+      imports: [ResultComponent],
+      providers: [
+        CaptchaStateService,
+        { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
+      ],
     }).compileComponents();
 
     state = TestBed.inject(CaptchaStateService);
-    router = TestBed.inject(Router);
     state.reset();
   });
 
