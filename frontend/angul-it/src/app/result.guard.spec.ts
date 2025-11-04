@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { RouterTestingModule } from '@angular/router/testing';
 import { ResultGuard } from './result.guard';
 import { CaptchaStateService } from './state.service';
 
@@ -9,7 +8,13 @@ describe('ResultGuard', () => {
   let state: CaptchaStateService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [RouterTestingModule] });
+    TestBed.configureTestingModule({
+      providers: [
+        CaptchaStateService,
+        // provide a lightweight Router mock for tests
+        { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
+      ],
+    });
     guard = TestBed.inject(ResultGuard);
     state = TestBed.inject(CaptchaStateService);
     state.reset();
