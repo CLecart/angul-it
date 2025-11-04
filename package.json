@@ -1,0 +1,11 @@
+{
+  "name": "angul-it-root",
+  "private": true,
+  "description": "Root convenience scripts that delegate to frontend/angul-it",
+  "scripts": {
+    "start": "npm --prefix frontend/angul-it start",
+    "test": "npm --prefix frontend/angul-it test",
+    "build": "npm --prefix frontend/angul-it run build",
+    "lint:styles": "npm --prefix frontend/angul-it run lint:styles"
+  }
+}

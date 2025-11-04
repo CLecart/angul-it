@@ -23,7 +23,7 @@ describe('Automated accessibility (axe) checks', () => {
         const violations = (results && results.violations) || [];
         // Filter to serious or critical
         let serious = violations.filter(
-          (v: any) => v.impact === 'critical' || v.impact === 'serious',
+          (v: any) => v.impact === 'critical' || v.impact === 'serious'
         );
         // Ignore violations coming from the test harness (Jasmine/Karma UI elements)
         serious = serious.filter((v: any) => {
@@ -38,6 +38,11 @@ describe('Automated accessibility (axe) checks', () => {
           return filtered.length > 0;
         });
 
+        // Make an explicit Jasmine expectation so the test runner does not
+        // warn about "no expectations". We still call done.fail when
+        // violations exist to surface detailed debug output.
+        expect(serious.length).toBe(0);
+
         if (serious.length > 0) {
           // Provide useful debug output
           const msgs = serious
@@ -47,7 +52,7 @@ describe('Automated accessibility (axe) checks', () => {
             'Accessibility violations found:\n' +
               msgs +
               '\nFull JSON: ' +
-              JSON.stringify(violations, null, 2),
+              JSON.stringify(violations, null, 2)
           );
           return;
         }
